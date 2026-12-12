@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "order_event",
+  "type": "object",
+  "required": [
+    "order_id",
+    "event_type",
+    "event_time",
+    "customer",
+    "amount",
+    "channel"
+  ],
+  "properties": {
+    "order_id": {
+      "type": "string"
+    },
+    "event_type": {
+      "type": "string",
+      "enum": [
+        "placed",
+        "paid",
+        "shipped",
+        "cancelled",
+        "refunded"
+      ]
+    },
+    "event_time": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "customer": {
+      "type": "object",
+      "required": [
+        "customer_id"
+      ],
+      "properties": {
+        "segment": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "customer_id": {
+          "type": "string"
+        }
+      }
+    },
+    "amount": {
+      "type": "string"
+    },
+    "currency": {
+      "type": "string",
+      "default": "GBP"
+    },
+    "channel": {
+      "type": "string"
+    }
+  }
+}

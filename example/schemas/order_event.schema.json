@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "order_event",
+  "type": "object",
+  "required": ["order_id", "event_type", "event_time", "customer", "amount"],
+  "properties": {
+    "order_id": {"type": "string"},
+    "event_type": {"type": "string", "enum": ["placed", "paid", "shipped", "cancelled"]},
+    "event_time": {"type": "string", "format": "date-time"},
+    "customer": {
+      "type": "object",
+      "required": ["id"],
+      "properties": {
+        "id": {"type": "string"},
+        "segment": {"type": ["string", "null"]}
+      }
+    },
+    "amount": {"type": "number"},
+    "currency": {"type": "string", "default": "GBP"}
+  }
+}

@@ -1,0 +1,6 @@
+version: 2
+sources:
+  - name: kafka
+    tables:
+      - name: order_events
+      - name: customers

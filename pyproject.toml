@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "schema-change-guard"
+version = "0.1.0"
+description = "Catch breaking event schema changes in pull requests, with dbt impact analysis."
+readme = "README.md"
+license = { text = "MIT" }
+authors = [{ name = "Kevin Brennan" }]
+requires-python = ">=3.11"
+dependencies = ["sqlglot>=25", "pyyaml>=6"]
+
+[project.optional-dependencies]
+summary = ["anthropic>=0.40"]
+dev = ["pytest>=8", "ruff==0.17.7"]
+
+[project.scripts]
+schema-guard = "schema_guard.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]

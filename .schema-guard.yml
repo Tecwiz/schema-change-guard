@@ -1,0 +1,10 @@
+# Which schemas to check, and which dbt source each one feeds.
+mode: FULL
+dbt_project: example/dbt
+schemas:
+  - path: example/schemas/order_event.schema.json
+    format: json
+    dbt_source: kafka.order_events
+  - path: example/schemas/customer.avsc
+    format: avro
+    dbt_source: kafka.customers
