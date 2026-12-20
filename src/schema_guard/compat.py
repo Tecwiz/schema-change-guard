@@ -139,18 +139,29 @@ def compare(old: Schema, new: Schema) -> list[Change]:
     return changes
 
 
-def rename_hints(changes: list[Change], old: Schema, new: Schema) -> list[str]:
-    """Spot likely renames: a removed and an added field with the same type and parent."""
+def likely_renames(changes: list[Change], old: Schema, new: Schema) -> list[tuple[str, str]]:
+    """Pairs (old, new) where a removed and an added field share a type and a parent.
+
+    Under every compatibility mode an optional field can be removed and another added, so a rename
+    passes the registry and the old column fills with nulls. This is a heuristic: it can flag two
+    unrelated changes that happen to look like a rename.
+    """
     removed = [c.path for c in changes if c.kind == "field_removed"]
     added = [c.path for c in changes if c.kind == "field_added"]
-    hints = []
+    pairs = []
     for r in removed:
         for a in added:
             same_parent = r.rpartition(".")[0] == a.rpartition(".")[0]
             if same_parent and old.fields[r].type == new.fields[a].type:
-                hints.append(
-                    f"'{r}' -> '{a}' looks like a rename. Renames are a remove plus an add, "
-                    "so consumers reading the old name lose the data. Prefer adding the new field, "
-                    "back-filling it, and removing the old one later."
-                )
-    return hints
+                pairs.append((r, a))
+    return pairs
+
+
+def rename_hints(changes: list[Change], old: Schema, new: Schema) -> list[str]:
+    """Plain-English hints for likely renames."""
+    return [
+        f"'{r}' -> '{a}' looks like a rename. Renames are a remove plus an add, "
+        "so consumers reading the old name lose the data. Prefer adding the new field, "
+        "back-filling it, and removing the old one later."
+        for r, a in likely_renames(changes, old, new)
+    ]

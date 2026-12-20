@@ -18,10 +18,24 @@ class SchemaResult:
     impacts: list[Impact] = field(default_factory=list)
     hints: list[str] = field(default_factory=list)
     error: str | None = None
+    renames: list[tuple[str, str]] = field(default_factory=list)
+    fail_on_rename: bool = False
+    allowed_renames: set[str] = field(default_factory=set)
 
     @property
     def breaking(self) -> list[Change]:
         return [c for c in self.changes if c.breaking(self.mode)]
+
+    @property
+    def blocked_renames(self) -> list[tuple[str, str]]:
+        """Likely renames that fail the check: only when asked for, and not signed off in config."""
+        if not self.fail_on_rename:
+            return []
+        return [(o, n) for o, n in self.renames if rename_key(o, n) not in self.allowed_renames]
+
+
+def rename_key(old: str, new: str) -> str:
+    return f"{old}->{new}"
 
 
 def _verdict(results: list[SchemaResult]) -> str:
@@ -29,6 +43,8 @@ def _verdict(results: list[SchemaResult]) -> str:
         return "⚠️ Could not check every schema"
     if any(r.breaking for r in results):
         return "❌ Breaking schema change"
+    if any(r.blocked_renames for r in results):
+        return "❌ Likely rename needs sign-off"
     if any(r.changes for r in results):
         return "✅ Compatible schema change"
     return "✅ No schema changes"
@@ -53,6 +69,16 @@ def to_markdown(results: list[SchemaResult], summary: str | None = None) -> str:
         lines.append("")
         if r.hints:
             lines += [f"- 💡 {h}" for h in r.hints] + [""]
+        if r.blocked_renames:
+            pairs = ", ".join(f"`{rename_key(o, n)}`" for o, n in r.blocked_renames)
+            lines += [
+                f"**Likely rename: {pairs}.** The registry allows this, but readers of the old name get nulls "
+                "with no error, and a table fed from the topic can keep loading while the old column fills with "
+                "nulls. If the rename is intended, "
+                "write both fields for a period and back-fill, then add the pair to `allowed_renames` for this "
+                "schema in `.schema-guard.yml` to sign it off.",
+                "",
+            ]
         if r.impacts:
             lines += ["**dbt models affected**", "", "| Model | Why |", "|---|---|"]
             lines += [f"| `{i.model}`{'' if i.direct else ' (downstream)'} | {i.reason} |" for i in r.impacts]

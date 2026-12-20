@@ -11,6 +11,9 @@ inputs:
   fail-on-breaking:
     description: Fail the check when a breaking change is found.
     default: "true"
+  fail-on-rename:
+    description: Fail the check when a field looks renamed (one removed, one of the same type added) and is not signed off in allowed_renames.
+    default: "false"
   comment:
     description: Post or update a pull request comment with the report.
     default: "true"
@@ -22,6 +25,9 @@ outputs:
   breaking:
     description: "'true' when a breaking change was found."
     value: ${{ steps.check.outputs.breaking }}
+  rename:
+    description: "'true' when a likely rename failed the check."
+    value: ${{ steps.check.outputs.rename }}
 
 runs:
   using: composite
@@ -38,7 +44,8 @@ runs:
       run: |
         set +e
         schema-guard check --config "${{ inputs.config }}" --base-ref "$BASE_REF" \
-          --output "$RUNNER_TEMP/schema-guard.md" ${{ inputs.summary == 'true' && '--summary' || '' }}
+          --output "$RUNNER_TEMP/schema-guard.md" ${{ inputs.summary == 'true' && '--summary' || '' }} \
+          ${{ inputs.fail-on-rename == 'true' && '--fail-on-rename' || '' }}
         echo "exit_code=$?" >> "$GITHUB_OUTPUT"
         cat "$RUNNER_TEMP/schema-guard.md" >> "$GITHUB_STEP_SUMMARY"
     - if: inputs.comment == 'true' && github.event_name == 'pull_request'
@@ -57,8 +64,9 @@ runs:
           } else {
             await github.rest.issues.createComment({ owner, repo, issue_number, body });
           }
-    - if: inputs.fail-on-breaking == 'true' && steps.check.outputs.exit_code != '0'
+    # A likely rename fails only when asked for (input or config), so it fails whatever fail-on-breaking says.
+    - if: steps.check.outputs.exit_code != '0' && (inputs.fail-on-breaking == 'true' || steps.check.outputs.rename == 'true')
       shell: bash
       run: |
-        echo "Breaking schema change or check error. See the report above."
+        echo "Breaking schema change, likely rename or check error. See the report above."
         exit 1

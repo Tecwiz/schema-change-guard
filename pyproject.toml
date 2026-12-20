@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "schema-change-guard"
-version = "0.1.0"
+version = "0.2.0"
 description = "Catch breaking event schema changes in pull requests, with dbt impact analysis."
 readme = "README.md"
 license = { text = "MIT" }
@@ -14,7 +14,7 @@ dependencies = ["sqlglot>=25", "pyyaml>=6"]
 
 [project.optional-dependencies]
 summary = ["anthropic>=0.40"]
-dev = ["pytest>=8", "ruff==0.17.7"]
+dev = ["pytest>=8", "ruff==0.17.7", "fastavro>=1.9"]
 
 [project.scripts]
 schema-guard = "schema_guard.cli:main"

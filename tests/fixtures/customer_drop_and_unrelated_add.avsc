@@ -1,0 +1,42 @@
+{
+  "type": "record",
+  "name": "Customer",
+  "namespace": "example.events",
+  "fields": [
+    {
+      "name": "customer_id",
+      "type": "string"
+    },
+    {
+      "name": "signup_date",
+      "type": {
+        "type": "int",
+        "logicalType": "date"
+      }
+    },
+    {
+      "name": "segment",
+      "type": {
+        "type": "enum",
+        "name": "Segment",
+        "symbols": [
+          "RETAIL",
+          "BUSINESS",
+          "VIP"
+        ]
+      }
+    },
+    {
+      "name": "loyalty_points",
+      "type": "int"
+    },
+    {
+      "name": "referral_count",
+      "type": [
+        "null",
+        "int"
+      ],
+      "default": null
+    }
+  ]
+}

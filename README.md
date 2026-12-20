@@ -31,6 +31,9 @@ dbt models affected
 - **Modes:** `BACKWARD`, `FORWARD`, `FULL` (default) and `NONE`, with the same meaning as a schema registry.
 - **Rules:** added and removed fields, type changes (Avro widenings such as int to long are handled), fields
   becoming required or optional, enum values added or removed, and likely renames.
+- **Likely renames (optional rule):** a rename of an optional field passes every compatibility mode, and
+  readers get nulls with no error. Turn on `fail_on_rename` to fail the check until someone signs the rename
+  off in `allowed_renames` ([ADR 0003](docs/adr/0003-fail-on-likely-rename.md)).
 - **dbt impact:** renders `ref`, `source`, `var` and `config` calls, parses each model, and matches changed
   fields to columns (`customer.id` matches `id`, `customer_id` or a JSON path such as `payload:customer.id`).
   Downstream models are followed through `ref`.
@@ -43,6 +46,7 @@ dbt models affected
 
 ```yaml
 mode: FULL
+fail_on_rename: true                    # optional: fail on a likely rename (default false)
 dbt_project: path/to/dbt
 schemas:
   - path: schemas/order_event.schema.json
@@ -51,6 +55,7 @@ schemas:
   - path: schemas/customer.avsc
     format: avro
     dbt_source: kafka.customers
+    allowed_renames: ["email_opt_in -> marketing_opt_in"]   # signed-off renames
 ```
 
 2. Add a workflow:
@@ -68,11 +73,12 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - uses: Tecwiz/schema-change-guard@v0.1.0
+      - uses: Tecwiz/schema-change-guard@v0.2.0
         # env:
         #   ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}   # only if summary: "true"
         # with:
         #   summary: "true"
+        #   fail-on-rename: "true"
 ```
 
 ### Run it locally
@@ -80,6 +86,7 @@ jobs:
 ```bash
 pip install -e ".[dev]"
 schema-guard compare old.schema.json new.schema.json --mode FULL
+schema-guard compare old.avsc new.avsc --fail-on-rename --allow-rename "email_opt_in -> marketing_opt_in"
 schema-guard check --base-ref origin/main
 ```
 
@@ -96,6 +103,8 @@ pytest -q
 
 - Compatibility rules, dbt impact scan, report and CLI: tested (see CI).
 - The Action runs itself on this repository's pull requests.
+- Likely-rename rule: tested with real Avro reads (fastavro) and end to end in a temporary git repository.
+  The `fail-on-rename` Action input is **untested** in a real pull request.
 - Claude summary: **not yet run**; it needs an API key and is not part of CI.
 - The dbt scan is static and heuristic. It does not run dbt, so heavily macro-generated SQL may be missed. The
   report says which models it found; treat an empty list as "none found", not "none affected".
